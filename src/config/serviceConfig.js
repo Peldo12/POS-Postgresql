@@ -7,6 +7,7 @@ const dateNow = require('../common/helpers/date');
 const { getNextInvoice } = require('../common/helpers/invoice');
 const { generateJWT } = require('../common/helpers/jwt');
 const hash = require('../common/helpers/hash');
+const keys = require('../common/helpers/keys');
 const sendEmail = require('../common/helpers/email');
 const success = require('../common/helpers/response');
 const template = require('../common/utils/template.js');
@@ -23,6 +24,7 @@ module.exports = {
   getNextInvoice,
   generateJWT,
   hash,
+  keys,
   sendEmail,
   success,
   template,

@@ -5,20 +5,13 @@ const {
   redis,
   transaction,
   md5,
+  keys,
   logger,
   AppError,
 } = require('../config/serviceConfig');
 
-function createProductKey(options) {
-  if (options.id) {
-    return `product:${options.id}`;
-  }
-
-  return md5('products', options);
-}
-
 async function getProducts(options) {
-  const key = module.exports.createProductKey(options);
+  const key = keys.create('product', options);
   const cache = await redis.get(key);
 
   if (cache) return cache;
@@ -207,7 +200,6 @@ async function getStats() {
 }
 
 module.exports = {
-  createProductKey,
   getProducts,
   createProduct,
   updateProduct,

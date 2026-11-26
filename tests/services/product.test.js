@@ -10,6 +10,7 @@ const info = require('../../src/product/info');
 const log = require('../../src/product/log');
 const service = require('../../src/product/service');
 const { transaction } = require('../../src/common/helpers/model');
+const keys = require('../../src/common/helpers/keys');
 
 describe('Product Service', () => {
   const fakeClient = {};
@@ -31,7 +32,7 @@ describe('Product Service', () => {
 
       // Act
       const input = { sort: 'id' };
-      const key = await service.createProductKey(input);
+      const key = keys.create('product', input);
       const result = await service.getProducts(input);
 
       // Assert

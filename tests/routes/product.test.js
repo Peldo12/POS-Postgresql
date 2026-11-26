@@ -727,7 +727,7 @@ describe('Product Routes', () => {
         message: 'Product not found',
       });
     });
-    test.only('should return restored product detail', async () => {
+    test('should return restored product detail', async () => {
       // Arrange
       authentication.headers.mockImplementation((req, res, next) => {
         req.user = {
