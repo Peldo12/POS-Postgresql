@@ -29,7 +29,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
-    "start": "node index.js"
+    "start": "cross-env NODE_ENV=production node index.js"
   },
   "lint-staged": {
     "*.js": [
