@@ -41,5 +41,5 @@ sudo systemctl start docker
 
 # Version check
 docker --version
-docker compose version
+docker compose --version
 ```
