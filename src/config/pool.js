@@ -22,18 +22,18 @@ async function connect() {
 async function initDB() {
   try {
     const hashed = await hash.create(process.env.SUPER_PASS);
-    await Promise.all([
-      pool.query(`
+
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS roles(
       id SERIAL PRIMARY KEY,
       name VARCHAR(255) NOT NULL UNIQUE
       )
-      `),
+      `);
 
-      pool.query(`
-      INSERT INTO roles(name) VALUES ('user'), ('admin'), ('owner'), ('super_admin') ON CONFLICT DO NOTHING `),
+    await pool.query(`
+      INSERT INTO roles(name) VALUES ('user'), ('admin'), ('owner'), ('super_admin') ON CONFLICT DO NOTHING `);
 
-      pool.query(`
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS users(
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       username VARCHAR(64) NOT NULL UNIQUE,
@@ -43,22 +43,21 @@ async function initDB() {
       password TEXT NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      deleted_at TIMESTAMP DEFAULT NULL)`),
+      deleted_at TIMESTAMP DEFAULT NULL)`);
 
-      pool.query(`ALTER TABLE users ALTER COLUMN role_id SET DEFAULT 1`),
+    await pool.query(`ALTER TABLE users ALTER COLUMN role_id SET DEFAULT 1`);
 
-      pool.query(
-        `
+    (await pool.query(
+      `
       INSERT INTO users 
         (username, email, email_verified_at, 
         role_id, password) 
       VALUES 
         ($1, $2, NOW(), 4, $3)
       ON CONFLICT DO NOTHING`,
-        [process.env.SUPER_NAME, process.env.SUPER_EMAIL, hashed]
-      ),
-
-      pool.query(`
+      [process.env.SUPER_NAME, process.env.SUPER_EMAIL, hashed]
+    ),
+      await pool.query(`
       CREATE TABLE IF NOT EXISTS user_tokens(
       id SERIAL PRIMARY KEY,
       user_id UUID REFERENCES users(id) ON DELETE CASCADE,
@@ -74,8 +73,7 @@ async function initDB() {
       
       UNIQUE (user_id, type)
       )`),
-
-      pool.query(`
+      await pool.query(`
       CREATE TABLE IF NOT EXISTS categories(
       id SERIAL PRIMARY KEY,
       name VARCHAR(255) NOT NULL UNIQUE,
@@ -85,8 +83,7 @@ async function initDB() {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       deleted_at TIMESTAMP DEFAULT NULL
       )`),
-
-      pool.query(`
+      await pool.query(`
       CREATE TABLE IF NOT EXISTS products(
       id SERIAL PRIMARY KEY,
       sku VARCHAR(64) NOT NULL UNIQUE,
@@ -104,8 +101,7 @@ async function initDB() {
       CHECK (stock >= 0),  -- stock harus >= 0
       CHECK (minimum_stock >= 0) -- minimum_stock harus >= 0
       )`),
-
-      pool.query(`
+      await pool.query(`
       CREATE TABLE IF NOT EXISTS product_info (
       id SERIAL PRIMARY KEY,
       product_id INTEGER NOT NULL UNIQUE REFERENCES products(id) ON DELETE CASCADE,
@@ -113,8 +109,7 @@ async function initDB() {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       deleted_at TIMESTAMP DEFAULT NULL
       )`),
-
-      pool.query(`
+      await pool.query(`
       CREATE TABLE IF NOT EXISTS product_log (
       id SERIAL PRIMARY KEY,
       product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -135,8 +130,7 @@ async function initDB() {
       new_data JSONB DEFAULT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )`),
-
-      pool.query(`
+      await pool.query(`
       CREATE TABLE IF NOT EXISTS orders (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       invoice_number VARCHAR(30) UNIQUE NOT NULL,
@@ -158,8 +152,7 @@ async function initDB() {
       CHECK (method IN ('cash', 'qris')),
       CHECK (payment_status IN ('pending', 'paid', 'cancelled'))
       )`),
-
-      pool.query(`
+      await pool.query(`
       CREATE TABLE IF NOT EXISTS order_items (
       id SERIAL PRIMARY KEY,
       order_id UUID REFERENCES orders(id) ON DELETE CASCADE NOT NULL,
@@ -177,13 +170,11 @@ async function initDB() {
       CHECK (price >= 0),
       CHECK (subtotal >= 0)
       )`),
-
-      pool.query(`
+      await pool.query(`
       CREATE SEQUENCE IF NOT EXISTS invoice_sequence
       START 1
       INCREMENT 1`),
-
-      pool.query(`
+      await pool.query(`
       CREATE TABLE IF NOT EXISTS cloud_files (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       file_id TEXT NOT NULL,
@@ -192,8 +183,7 @@ async function initDB() {
       file_size BIGINT NOT NULL,
       uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       uploaded_by BIGINT NOT NULL
-      )`),
-    ]);
+      )`));
   } catch (e) {
     console.error(e);
   }
