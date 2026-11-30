@@ -1,34 +1,6 @@
 name: pos
 services:
-  # Layanan 1: Nginx
-  nginx:
-    image: nginx:alpine
-    ports:
-      - '80:80'
-      - '443:443'
-    volumes:
-      - ./nginx/:/etc/nginx/conf.d:ro
-      - /etc/letsencrypt:/etc/letsencrypt:ro
-      - /var/www/certbot:/var/www/certbot:ro
-    networks:
-      - api_network
-    healthcheck:
-      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1/health']
-      interval: 30s
-      timeout: 3s
-      retries: 3
-    restart: unless-stopped
-
-  # Layanan 2: Certbot
-  certbot:
-    image: certbot/certbot
-    volumes:
-      - /etc/letsencrypt:/etc/letsencrypt
-      - /var/www/certbot:/var/www/certbot
-    entrypoint: /bin/sh
-    command: -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"
-
-  # Layanan 3: Database PostgreSQL
+  # Layanan 1: Database PostgreSQL
   database:
     image: postgres:15-alpine
     environment:
@@ -49,8 +21,20 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-
-  # Layanan 4: Aplikasi Backend Node.js
+  # Layanan 2: Redis cache
+  redis:
+    image: redis:8-alpine
+    networks:
+      - api_network
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  # Layanan 3: Aplikasi Backend Node.js
   backend:
     image: kholi12/pos-api:${APP_VERSION}
     networks:
@@ -71,20 +55,35 @@ services:
       timeout: 10s
       retries: 3
     restart: unless-stopped
-
-  # Layanan 4: Redis cache
-  redis:
-    image: redis:8-alpine
+  # Layanan 4: Nginx
+  nginx:
+    image: nginx:alpine
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./nginx/:/etc/nginx/conf.d:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
     networks:
       - api_network
-    volumes:
-      - redis_data:/data
+    depends_on:
+      backend:
+        condition: service_healthy
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1/health']
+      interval: 30s
+      timeout: 3s
+      retries: 3
     restart: unless-stopped
+  # Layanan 5: Certbot
+  certbot:
+    image: certbot/certbot
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt
+      - /var/www/certbot:/var/www/certbot
+    entrypoint: /bin/sh
+    command: -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"
 volumes:
   postgres_data:
   redis_data:
