@@ -24,7 +24,7 @@ const createSchema = joi
 
 const loginSchema = joi
   .object({
-    username: joi.string().required().label('Username or Email'),
+    username: joi.string().alphanum().required().label('Username or Email'),
     password: joi.string().min(5).required().label('Password'),
   })
   .required()
@@ -39,7 +39,7 @@ const refreshSchema = joi
 
 const forgotSchema = joi
   .object({
-    username: joi.string().required().label('Username or Email'),
+    username: joi.string().alphanum().required().label('Username or Email'),
   })
   .required()
   .label('Body');

@@ -13,14 +13,19 @@ const basicConfig = {
   },
 };
 
-const limit = (maxRequest = 30, windowMs = 60 * 60 * 1000) => {
+const limit = (maxRequest = 30, eachMs = 'minute') => {
+  const list = {
+    minute: 60 * 1000,
+    quarter: 15 * 60 * 1000,
+    hour: 60 * 60 * 1000,
+  };
   return rateLimit({
-    windowMs,
+    windowMs: list[eachMs] || eachMs,
     max: maxRequest,
     ...basicConfig,
     handler: (req, res, next, options) => {
       req.logger.warn(
-        `IP ${req.user?.username || req.ip} has reach out limit request on route ${req.originalUrl}`
+        `IP ${req?.user?.username || req.ip} has reach out limit request on route ${req.originalUrl}`
       );
       res.status(options.statusCode).json({
         status: 'fail',

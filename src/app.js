@@ -1,6 +1,7 @@
 const express = require('express');
 const app = express();
 const logger = require('./common/middleware/logger');
+const limit = require('./common/middleware/limiter');
 const cors = require('cors');
 
 app.use(express.json(), cors());
@@ -17,6 +18,7 @@ app.get('/api/', (req, res) => {
 
 app.get('/api/health', require('./common/helpers/health'));
 
+app.use(limit(300, 15 * 60 * 1000));
 app.use((req, res, next) => {
   req.logger = logger;
   next();

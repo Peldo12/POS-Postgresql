@@ -14,35 +14,41 @@ const {
 
 router.post(
   '/register',
-  limit(60),
+  limit(3, 'hour'),
   validate.body(createSchema),
   control.register
 );
 
-router.get('/verify', limit(60), control.verify);
+router.get('/verify', limit(5, 'hour'), control.verify);
 
-router.post('/re-verify', limit(60), control.resendVerify);
+router.post('/re-verify', limit(5, 'hour'), control.resendVerify);
 
-router.post('/login', validate.body(loginSchema), limit(60), control.login);
+router.post('/login', limit(5), validate.body(loginSchema), control.login);
 
 router.get('/me', authenticate.headers, control.me);
 
 router.post(
   '/refresh',
-  validate.body(refreshSchema),
   authenticate.body,
+  limit(30),
+  validate.body(refreshSchema),
   control.getToken
 );
 
-router.post('/logout', authenticate.headers, limit(60), control.logout);
+router.post('/logout', authenticate.headers, limit(3), control.logout);
 
 router.post(
   '/forgot',
+  limit(3, 'hour'),
   validate.body(forgotSchema),
-  limit(60),
   control.forgotPass
 );
 
-router.patch('/reset', validate.body(newPass), limit(60), control.resetPass);
+router.patch(
+  '/reset',
+  limit(5, 'hour'),
+  validate.body(newPass),
+  control.resetPass
+);
 
 module.exports = router;
