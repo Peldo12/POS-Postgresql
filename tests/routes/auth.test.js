@@ -9,6 +9,9 @@ const AppError = require('../../src/common/utils/AppError');
 const service = require('../../src/auth/service');
 
 describe("Auth Route's", () => {
+  const accessToken = 'secret-access+payload';
+  const refreshToken = 'secret-refresh+payload';
+
   function buildOption(overide = {}) {
     return {
       username: 'random12',
@@ -208,7 +211,7 @@ describe("Auth Route's", () => {
       // Arrange
       service.login.mockResolvedValue({
         userId: 'some_uuid',
-        accessToken: 'secret-access+payload',
+        accessToken,
         refreshToken: 'secret-refresh+payload',
       });
 
@@ -267,10 +270,9 @@ describe("Auth Route's", () => {
       });
 
       // Act
-      const token = 'secret-access+payload';
       const res = await request(app)
         .get('/api/auth/me')
-        .set('Authorization', `Bearer ${token}`);
+        .set('Authorization', `Bearer ${accessToken}`);
 
       // Assert
       await expect(res.status).toBe(200);
@@ -294,16 +296,265 @@ describe("Auth Route's", () => {
       service.getById.mockRejectedValue(new AppError(404, 'User not found'));
 
       // Act
-      const token = 'secret-access+payload';
       const res = await request(app)
         .get('/api/auth/me')
-        .set('Authorization', `Bearer ${token}`);
+        .set('Authorization', `Bearer ${accessToken}`);
 
       // Assert
       await expect(res.status).toBe(404);
       expect(res.body).toEqual({
         status: 'fail',
         message: 'User not found',
+      });
+    });
+  });
+
+  describe('Refresh', () => {
+    afterEach(() => {
+      jest.clearAllMocks();
+    });
+    test('should return 200 when access loaded', async () => {
+      // Arrange
+      authentication.body.mockImplementation((req, res, next) => {
+        req.user = {
+          id: 'some_uuid',
+          role: 'other',
+          emailVerified: 'some_date',
+        };
+
+        next();
+      });
+      service.validateRefreshToken.mockResolvedValue({
+        username: 'random12',
+        accessToken,
+      });
+
+      // Act
+      const res = await request(app)
+        .post('/api/auth/refresh')
+        .send({ refreshToken });
+
+      // Assert
+      await expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        status: 'ok',
+        message: 'New access token generated',
+        data: {
+          accessToken: 'secret-access+payload',
+        },
+      });
+    });
+
+    test('should throw 404 if user not found', async () => {
+      // Arrange
+      authentication.body.mockImplementation((req, res, next) => {
+        req.user = {
+          id: 'some_uuid',
+          role: 'other',
+          emailVerified: 'some_date',
+        };
+
+        next();
+      });
+      service.validateRefreshToken.mockRejectedValue(
+        new AppError(404, 'User not found')
+      );
+
+      // Act
+      const res = await request(app)
+        .post('/api/auth/refresh')
+        .send({ refreshToken });
+
+      // Assert
+      await expect(res.status).toBe(404);
+      expect(res.body).toEqual({
+        status: 'fail',
+        message: 'User not found',
+      });
+    });
+  });
+
+  describe('Logout', () => {
+    afterEach(() => {
+      jest.clearAllMocks();
+    });
+    test('should return 200 when logout', async () => {
+      // Arrange
+      authentication.headers.mockImplementation((req, res, next) => {
+        req.user = {
+          id: 'some_uuid',
+          role: 'other',
+          emailVerified: 'some_date',
+        };
+
+        next();
+      });
+      service.getById.mockResolvedValue();
+      service.createToken.mockResolvedValue({
+        username: 'random12',
+      });
+
+      // Act
+      const res = await request(app)
+        .get('/api/auth/logout')
+        .set('Authorization', `Bearer ${accessToken}`);
+
+      // Assert
+      await expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        status: 'ok',
+        message: 'You has logout',
+      });
+    });
+
+    test('should throw 404 if user not found', async () => {
+      // Arrange
+      authentication.headers.mockImplementation((req, res, next) => {
+        req.user = {
+          id: 'some_uuid',
+          role: 'other',
+          emailVerified: 'some_date',
+        };
+
+        next();
+      });
+      service.getById.mockRejectedValue(new AppError(404, 'User not found'));
+
+      // Act
+      const res = await request(app)
+        .get('/api/auth/logout')
+        .set('Authorization', `Bearer ${accessToken}`);
+
+      // Assert
+      await expect(res.status).toBe(404);
+      expect(res.body).toEqual({
+        status: 'fail',
+        message: 'User not found',
+      });
+    });
+  });
+
+  describe('Forget Pass', () => {
+    afterEach(() => {
+      jest.clearAllMocks();
+    });
+    test('should return 200 when forget pass', async () => {
+      // Arrange
+      service.forgotPassword.mockResolvedValue({
+        userId: 'some_uuid',
+        message: 'Check your email for reset password',
+      });
+
+      // Act
+      const res = await request(app)
+        .post('/api/auth/forgot')
+        .send({ username: 'random12' });
+
+      // Assert
+      await expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        status: 'ok',
+        message: 'Check your email for reset password',
+      });
+    });
+
+    test('should throw 404 if user not found', async () => {
+      // Arrange
+      service.forgotPassword.mockRejectedValue(
+        new AppError(404, 'Username or email not registered')
+      );
+
+      // Act
+      const res = await request(app)
+        .post('/api/auth/forgot')
+        .send({ username: 'random12' });
+
+      // Assert
+      await expect(res.status).toBe(404);
+      expect(res.body).toEqual({
+        status: 'fail',
+        message: 'Username or email not registered',
+      });
+    });
+
+    test('should throw 400 if validation fail', async () => {
+      // Act
+      const res = await request(app)
+        .post('/api/auth/forgot')
+        .send({ username: 'random-12' });
+
+      // Assert
+      await expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        status: 'fail',
+        message: 'Username or Email must a string and number only',
+      });
+    });
+  });
+
+  describe('Reset Pass', () => {
+    afterEach(() => {
+      jest.clearAllMocks();
+    });
+    test('should return 200 when reset pass', async () => {
+      // Arrange
+      service.resetPassword.mockResolvedValue({
+        userId: 'some_uuid',
+        username: 'random12',
+      });
+
+      // Act
+      const res = await request(app)
+        .patch('/api/auth/reset?token=c8fe7f4057c4b7be')
+        .send({
+          password: 'unhashpass123',
+          repeatPassword: 'unhashpass123',
+        });
+
+      // Assert
+      await expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        status: 'ok',
+        message: 'Your password was changed',
+      });
+    });
+
+    test('should throw 400 if invalid or expired token', async () => {
+      // Arrange
+      service.resetPassword.mockRejectedValue(
+        new AppError(400, 'Invalid or expired token')
+      );
+
+      // Act
+      const res = await request(app)
+        .patch('/api/auth/reset?token=c8fe7f4057c4b7be')
+        .send({
+          password: 'unhashpass123',
+          repeatPassword: 'unhashpass123',
+        });
+
+      // Assert
+      await expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        status: 'fail',
+        message: 'Invalid or expired token',
+      });
+    });
+
+    test('should throw 400 if validation fail', async () => {
+      // Act
+      const res = await request(app)
+        .patch('/api/auth/reset?token=c8fe7f4057c4b7be')
+        .send({
+          password: 'unhashpass123',
+          repeatPassword: 'unhasjhpass123',
+        });
+
+      // Assert
+      await expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        status: 'fail',
+        message: 'repeatPassword must be [ref:password]',
       });
     });
   });

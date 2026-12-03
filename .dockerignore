@@ -1,8 +1,15 @@
-.env
+.git/
+.husky/
+coverage/
+deploy/
+docs/
 node_modules/
 logs/
 backups/
 public/upload/*
 .DS_Store
 *.log
+*.md
+.env
 injection.js
+README.MD

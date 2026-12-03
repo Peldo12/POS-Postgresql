@@ -35,7 +35,7 @@ router.post(
   control.getToken
 );
 
-router.post('/logout', authenticate.headers, limit(3), control.logout);
+router.get('/logout', authenticate.headers, limit(3), control.logout);
 
 router.post(
   '/forgot',
